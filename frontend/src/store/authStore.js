@@ -44,6 +44,11 @@ const useAuthStore = create((set, get) => ({
     return user && (user.role === 'admin' || user.role === 'super_admin')
   },
 
+  isOperational: () => {
+    const user = get().user
+    return user && (user.role === 'admin' || user.role === 'super_admin' || user.role === 'user')
+  },
+
   isEmployee: () => {
     const user = get().user
     return user && user.role === 'employee'

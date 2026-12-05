@@ -123,3 +123,54 @@ class LoanNote(models.Model):
     class Meta:
         db_table = 'loan_notes'
         ordering = ['-created_at']
+
+
+class Lead(models.Model):
+    STATUS_CHOICES = [
+        ('new', 'New'),
+        ('contacted', 'Contacted'),
+        ('qualified', 'Qualified'),
+        ('follow_up', 'Follow Up'),
+        ('converted', 'Converted'),
+        ('lost', 'Lost'),
+    ]
+
+    PRIORITY_CHOICES = [
+        ('low', 'Low'),
+        ('medium', 'Medium'),
+        ('high', 'High'),
+    ]
+
+    lead_name = models.CharField(max_length=255)
+    mobile = models.CharField(max_length=15, blank=True, null=True)
+    email = models.EmailField(blank=True, null=True)
+    location = models.CharField(max_length=255, blank=True, null=True)
+    loan_product = models.CharField(max_length=50, choices=LoanApplication.PRODUCT_CHOICES, blank=True, null=True)
+    loan_amount = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
+    source = models.CharField(max_length=20, choices=LoanApplication.SOURCING_CHOICES, blank=True, null=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='new')
+    priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='medium')
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='assigned_leads',
+    )
+    follow_up_date = models.DateField(blank=True, null=True)
+    remarks = models.TextField(blank=True, null=True)
+    customer = models.ForeignKey(
+        Customer, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='leads',
+    )
+    converted_loan = models.ForeignKey(
+        LoanApplication, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='source_lead',
+    )
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='leads')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Lead #{self.id} - {self.lead_name}"
+
+    class Meta:
+        db_table = 'leads'
+        ordering = ['-created_at']

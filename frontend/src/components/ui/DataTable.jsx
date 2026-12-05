@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+﻿import { useState, useMemo } from 'react'
 import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { TableSkeleton } from './LoadingSkeleton'
 
@@ -54,9 +54,9 @@ export default function DataTable({
   return (
     <div className="card overflow-hidden">
       {searchable && (
-        <div className="p-4 border-b border-gray-100">
+        <div className="p-4 border-b border-gray-100 dark:border-gray-800">
           <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500" />
             <input
               type="text"
               placeholder={searchPlaceholder}
@@ -74,19 +74,19 @@ export default function DataTable({
             <TableSkeleton rows={5} cols={columns.length} />
           </div>
         ) : paged.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">
+          <div className="text-center py-12 text-gray-500 dark:text-gray-400 dark:text-gray-500">
             <p className="text-lg font-medium">No data found</p>
             <p className="text-sm mt-1">Try adjusting your search or filters</p>
           </div>
         ) : (
           <table className="w-full">
             <thead>
-              <tr className="bg-gray-50">
+              <tr className="bg-gray-50 dark:bg-dark-800/60">
                 {columns.map((col) => (
                   <th
                     key={col.accessor || col.header}
-                    className={`px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider ${
-                      col.sortable !== false ? 'cursor-pointer hover:text-gray-900 select-none' : ''
+                    className={`px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider ${
+                      col.sortable !== false ? 'cursor-pointer hover:text-gray-900 dark:text-gray-100 select-none' : ''
                     }`}
                     onClick={() => col.sortable !== false && handleSort(col.accessor)}
                   >
@@ -98,18 +98,18 @@ export default function DataTable({
                     </div>
                   </th>
                 ))}
-                {actions && <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>}
+                {actions && <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {paged.map((row, idx) => (
                 <tr
                   key={row.id || row.s_no || idx}
-                  className={`hover:bg-gray-50 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
+                  className={`hover:bg-gray-50 dark:hover:bg-dark-800/60 dark:bg-dark-800/60 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
                   onClick={() => onRowClick?.(row)}
                 >
                   {columns.map((col) => (
-                    <td key={col.accessor || col.header} className="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
+                    <td key={col.accessor || col.header} className="px-4 py-3 text-sm text-gray-700 dark:text-gray-200 whitespace-nowrap">
                       {col.render ? col.render(row) : row[col.accessor] ?? '-'}
                     </td>
                   ))}
@@ -126,8 +126,8 @@ export default function DataTable({
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
-          <span className="text-sm text-gray-600">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-dark-800/60">
+          <span className="text-sm text-gray-600 dark:text-gray-300">
             Showing {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, sorted.length)} of {sorted.length}
           </span>
           <div className="flex items-center gap-2">
@@ -143,7 +143,7 @@ export default function DataTable({
                 key={p}
                 onClick={() => setPage(p)}
                 className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                  p === page ? 'bg-orange-500 text-white' : 'hover:bg-gray-200 text-gray-600'
+                  p === page ? 'bg-orange-500 text-white' : 'hover:bg-gray-200 text-gray-600 dark:text-gray-300'
                 }`}
               >
                 {p}

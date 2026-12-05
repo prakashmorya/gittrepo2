@@ -1,16 +1,18 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  :root { color-scheme: light; }
+  .dark { color-scheme: dark; }
   body {
-    @apply bg-gray-50 text-gray-900;
+    @apply bg-gray-50 text-gray-900 dark:bg-dark-950 dark:text-gray-100;
   }
 }
 
 @layer components {
   .card {
-    @apply bg-white rounded-xl shadow-sm border border-gray-100 transition-all duration-200 hover:shadow-md;
+    @apply bg-white dark:bg-dark-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 transition-all duration-200 hover:shadow-md;
   }
   .card-hover {
     @apply hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200;
@@ -22,34 +24,52 @@
     @apply bg-dark-800 hover:bg-dark-900 text-white font-medium px-4 py-2 rounded-lg transition-all duration-200;
   }
   .btn-outline {
-    @apply border border-gray-300 hover:border-orange-500 hover:text-orange-500 font-medium px-4 py-2 rounded-lg transition-all duration-200;
+    @apply border border-gray-300 dark:border-gray-700 hover:border-orange-500 hover:text-orange-500 font-medium px-4 py-2 rounded-lg transition-all duration-200 dark:text-gray-200;
   }
   .input-field {
-    @apply w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-none transition-all duration-200 bg-white;
+    @apply w-full px-3 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-none transition-all duration-200 bg-white dark:bg-dark-800 dark:text-gray-100;
   }
   .select-field {
-    @apply w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-none transition-all duration-200 bg-white appearance-none cursor-pointer;
+    @apply w-full px-3 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-none transition-all duration-200 bg-white dark:bg-dark-800 dark:text-gray-100 appearance-none cursor-pointer;
   }
   .badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
   }
   .badge-pending {
-    @apply badge bg-yellow-100 text-yellow-800;
+    @apply badge bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300;
   }
   .badge-approved {
-    @apply badge bg-green-100 text-green-800;
+    @apply badge bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300;
   }
   .badge-rejected {
-    @apply badge bg-red-100 text-red-800;
+    @apply badge bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300;
   }
   .badge-review {
-    @apply badge bg-blue-100 text-blue-800;
+    @apply badge bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300;
   }
   .badge-disbursed {
-    @apply badge bg-purple-100 text-purple-800;
+    @apply badge bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300;
   }
   .badge-closed {
-    @apply badge bg-gray-100 text-gray-800;
+    @apply badge bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200;
+  }
+  .badge-lead-new {
+    @apply badge bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300;
+  }
+  .badge-lead-contacted {
+    @apply badge bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300;
+  }
+  .badge-lead-qualified {
+    @apply badge bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300;
+  }
+  .badge-lead-followup {
+    @apply badge bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300;
+  }
+  .badge-lead-converted {
+    @apply badge bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300;
+  }
+  .badge-lead-lost {
+    @apply badge bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300;
   }
 }
 
@@ -62,6 +82,24 @@
     display: none;
   }
 }
+
+.dark .bg-white { background-color: #0f172a !important; }
+.dark .bg-gray-50 { background-color: #020617 !important; }
+.dark .bg-gray-100 { background-color: #1e293b !important; }
+.dark .bg-gray-200 { background-color: #334155 !important; }
+.dark .border-gray-100 { border-color: #1e293b !important; }
+.dark .border-gray-200 { border-color: #334155 !important; }
+.dark .border-gray-300 { border-color: #475569 !important; }
+.dark .text-gray-900 { color: #f3f4f6 !important; }
+.dark .text-gray-800 { color: #e5e7eb !important; }
+.dark .text-gray-700 { color: #d1d5db !important; }
+.dark .text-gray-600 { color: #cbd5e1 !important; }
+.dark .text-gray-500 { color: #94a3b8 !important; }
+.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b !important; }
+.dark .hover\:bg-gray-50:hover { background-color: rgba(30,41,59,.6) !important; }
+.dark .hover\:bg-blue-50:hover { background-color: rgba(30,58,138,.2) !important; }
+.dark .hover\:bg-orange-50:hover { background-color: rgba(124,45,18,.2) !important; }
+.dark .hover\:bg-red-50:hover { background-color: rgba(127,29,29,.2) !important; }
 
 .fade-in {
   animation: fadeIn 0.3s ease-in-out;

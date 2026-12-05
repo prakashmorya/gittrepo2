@@ -11,6 +11,7 @@ class InstitutionListCreateView(generics.ListCreateAPIView):
     queryset = Institution.objects.all()
     serializer_class = InstitutionSerializer
     filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['type', 'is_active']
     search_fields = ['institution_name', 'type', 'contact_person']
     ordering_fields = ['institution_name', 'type', 'created_at']
 

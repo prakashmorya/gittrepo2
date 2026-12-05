@@ -64,7 +64,51 @@ export function getProductLabel(product) {
     mortgage_loan: 'Mortgage Loan',
     other: 'Other',
   }
-  return map[product] || product
+  return map[product] || product || '-'
+}
+
+export function getLeadStatusBadgeClass(status) {
+  const map = {
+    new: 'badge-lead-new',
+    contacted: 'badge-lead-contacted',
+    qualified: 'badge-lead-qualified',
+    follow_up: 'badge-lead-followup',
+    converted: 'badge-lead-converted',
+    lost: 'badge-lead-lost',
+  }
+  return map[status] || 'badge-lead-new'
+}
+
+export function getLeadStatusLabel(status) {
+  const map = {
+    new: 'New',
+    contacted: 'Contacted',
+    qualified: 'Qualified',
+    follow_up: 'Follow Up',
+    converted: 'Converted',
+    lost: 'Lost',
+  }
+  return map[status] || status || '-'
+}
+
+export function getPriorityBadgeClass(priority) {
+  const map = {
+    low: 'badge-closed',
+    medium: 'badge-pending',
+    high: 'badge-rejected',
+  }
+  return map[priority] || 'badge-closed'
+}
+
+export function getSourceLabel(source) {
+  const map = {
+    direct: 'Direct',
+    dsa: 'DSA',
+    reference: 'Reference',
+    online: 'Online',
+    other: 'Other',
+  }
+  return map[source] || source || '-'
 }
 
 export function downloadBlob(blob, filename) {

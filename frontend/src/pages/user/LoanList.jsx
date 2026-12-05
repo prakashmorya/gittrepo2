@@ -17,7 +17,7 @@ export default function LoanList() {
 
   const fetchLoans = async () => {
     try {
-      const res = await loanAPI.list()
+      const res = await loanAPI.list({ mine: 1 })
       setLoans(res.data.results)
     } catch {
       toast.error('Failed to load loans')
@@ -48,7 +48,7 @@ export default function LoanList() {
       accessor: 'status',
       render: (r) => <span className={getStatusBadgeClass(r.status)}>{getStatusLabel(r.status)}</span>,
     },
-    { header: 'Date', accessor: 'created_at', render: (r) => formatDate(r.created_at) },
+    { header: 'Login Date', accessor: 'login_date', render: (r) => formatDate(r.login_date || r.created_at) },
   ]
 
   return (

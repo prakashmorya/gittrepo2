@@ -34,6 +34,7 @@ class UserManager(BaseUserManager):
 class User(AbstractBaseUser, PermissionsMixin):
     ROLE_CHOICES = [
         ('admin', 'Admin'),
+        ('user', 'User'),
         ('employee', 'Employee'),
         ('super_admin', 'Super Admin'),
     ]

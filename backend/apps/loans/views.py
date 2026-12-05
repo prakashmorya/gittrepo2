@@ -1,24 +1,30 @@
 from django.contrib.auth import get_user_model
 from django.core.mail import send_mail
 from django.conf import settings
+from django.db.models import Count, Sum, Q
+from django.db.models.functions import Coalesce, TruncMonth
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, views, status, filters
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
-from django.db.models import Count, Sum
 from django.utils import timezone
-from datetime import timedelta
+from datetime import date, timedelta
 
-from .models import Customer, LoanApplication, LoanNote
+from .models import Customer, LoanApplication, LoanNote, LoanStatusHistory, Lead
 from .serializers import (
     CustomerSerializer, CustomerListSerializer,
     LoanApplicationListSerializer, LoanApplicationDetailSerializer,
     LoanStatusUpdateSerializer, LoanNoteSerializer, LoanNoteCreateSerializer,
+    LeadSerializer,
 )
+from .filters import LoanFilter, LeadFilter
 from apps.accounts.permissions import IsAdmin, IsOwnerOrAdmin
 from apps.institutions.models import Institution
 
 CustomUser = get_user_model()
+
+FULL_ACCESS_ROLES = ['admin', 'super_admin', 'user']
 
 
 class CustomerListCreateView(generics.ListCreateAPIView):
@@ -33,7 +39,7 @@ class CustomerListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['admin', 'super_admin']:
+        if user.role in FULL_ACCESS_ROLES:
             return Customer.objects.all()
         return Customer.objects.filter(created_by=user)
 
@@ -44,12 +50,21 @@ class CustomerListCreateView(generics.ListCreateAPIView):
 class CustomerDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Customer.objects.all()
     serializer_class = CustomerSerializer
-    permission_classes = [IsAuthenticated, IsOwnerOrAdmin]
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        obj = super().get_object()
+        user = self.request.user
+        if user.role in FULL_ACCESS_ROLES or obj.created_by_id == user.id:
+            return obj
+        if self.request.method in ('PUT', 'PATCH') and obj.loans.filter(created_by=user).exists():
+            return obj
+        self.permission_denied(self.request, message='You do not have permission to perform this action.')
 
 
 class LoanApplicationListCreateView(generics.ListCreateAPIView):
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['status', 'loan_type', 'product', 'bank_nbfc', 'created_by']
+    filterset_class = LoanFilter
     search_fields = [
         'customer__customer_name', 'los_app_id', 'location',
         'contact_no', 'vehicle_no', 'remarks',
@@ -66,7 +81,10 @@ class LoanApplicationListCreateView(generics.ListCreateAPIView):
         queryset = LoanApplication.objects.select_related(
             'customer', 'bank_nbfc', 'created_by'
         )
-        if user.role in ['admin', 'super_admin']:
+        mine = self.request.query_params.get('mine')
+        if str(mine).lower() in ('1', 'true', 'yes', 'on'):
+            return queryset.filter(created_by=user)
+        if user.role in FULL_ACCESS_ROLES:
             return queryset
         return queryset.filter(created_by=user)
 
@@ -83,7 +101,7 @@ class LoanApplicationDetailView(generics.RetrieveUpdateDestroyAPIView):
         queryset = LoanApplication.objects.select_related(
             'customer', 'bank_nbfc', 'created_by'
         ).prefetch_related('status_history', 'notes__created_by', 'documents')
-        if user.role in ['admin', 'super_admin']:
+        if user.role in FULL_ACCESS_ROLES:
             return queryset
         return queryset.filter(created_by=user)
 
@@ -94,7 +112,7 @@ class LoanStatusUpdateView(generics.UpdateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['admin', 'super_admin']:
+        if user.role in FULL_ACCESS_ROLES:
             return LoanApplication.objects.all()
         return LoanApplication.objects.filter(created_by=user)
 
@@ -110,7 +128,7 @@ class LoanNoteListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
         loan_id = self.kwargs.get('loan_id')
         user = self.request.user
-        if user.role in ['admin', 'super_admin']:
+        if user.role in FULL_ACCESS_ROLES:
             return LoanNote.objects.filter(loan_id=loan_id)
         return LoanNote.objects.filter(loan_id=loan_id, loan__created_by=user)
 
@@ -118,6 +136,122 @@ class LoanNoteListCreateView(generics.ListCreateAPIView):
         loan_id = self.kwargs.get('loan_id')
         loan = LoanApplication.objects.get(s_no=loan_id)
         serializer.save(loan=loan, created_by=self.request.user)
+
+
+class LeadListCreateView(generics.ListCreateAPIView):
+    serializer_class = LeadSerializer
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_class = LeadFilter
+    search_fields = ['lead_name', 'mobile', 'email', 'location', 'remarks']
+    ordering_fields = ['created_at', 'follow_up_date', 'loan_amount', 'lead_name', 'status']
+
+    def get_queryset(self):
+        user = self.request.user
+        queryset = Lead.objects.select_related(
+            'assigned_to', 'created_by', 'customer', 'converted_loan'
+        )
+        if user.role in FULL_ACCESS_ROLES:
+            return queryset
+        return queryset.filter(assigned_to=user)
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        assigned_to = serializer.validated_data.get('assigned_to')
+        if user.role not in FULL_ACCESS_ROLES:
+            serializer.save(created_by=user, assigned_to=None)
+        else:
+            serializer.save(created_by=user, assigned_to=assigned_to)
+
+
+class LeadDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = LeadSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        queryset = Lead.objects.select_related(
+            'assigned_to', 'created_by', 'customer', 'converted_loan'
+        )
+        if user.role in FULL_ACCESS_ROLES:
+            return queryset
+        return queryset.filter(assigned_to=user)
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        if user.role in FULL_ACCESS_ROLES:
+            serializer.save()
+        else:
+            serializer.save(assigned_to=serializer.instance.assigned_to)
+
+
+class LeadConvertView(views.APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        user = request.user
+        lead = get_object_or_404(Lead.objects.select_related('customer'), pk=pk)
+
+        if user.role not in FULL_ACCESS_ROLES and lead.assigned_to_id != user.id:
+            return Response({'error': 'Not allowed'}, status=status.HTTP_403_FORBIDDEN)
+        if lead.converted_loan_id:
+            return Response(
+                {'error': 'Lead already converted', 'loan': lead.converted_loan.s_no},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        bank_id = request.data.get('bank_nbfc_id')
+        if not bank_id:
+            return Response({'error': 'bank_nbfc_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        institution = Institution.objects.filter(id=bank_id).first()
+        if not institution:
+            return Response({'error': 'Institution not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+        customer = lead.customer
+        if not customer:
+            customer = Customer.objects.filter(mobile=lead.mobile).first() if lead.mobile else None
+            if not customer:
+                customer = Customer.objects.create(
+                    customer_name=lead.lead_name,
+                    mobile=lead.mobile or '',
+                    email=lead.email,
+                    address=lead.location,
+                    created_by=user,
+                )
+
+        product = request.data.get('product') or lead.loan_product
+        loan = LoanApplication.objects.create(
+            login_date=request.data.get('login_date') or timezone.localdate(),
+            location=lead.location,
+            contact_no=lead.mobile,
+            product=product or None,
+            customer=customer,
+            bank_nbfc=institution,
+            loan_type=request.data.get('loan_type') or None,
+            loan_amount=request.data.get('loan_amount') or lead.loan_amount,
+            tenure=request.data.get('tenure') or None,
+            interest_rate=request.data.get('interest_rate') or None,
+            status='pending',
+            remarks=request.data.get('remarks') or f'Created from lead #{lead.id}',
+            sourcing=lead.source if lead.source else None,
+            created_by=user,
+        )
+        LoanStatusHistory.objects.create(
+            loan=loan,
+            old_status=None,
+            new_status='pending',
+            changed_by=user,
+            remarks=f'Converted from lead #{lead.id}',
+        )
+
+        lead.customer = customer
+        lead.converted_loan = loan
+        lead.status = 'converted'
+        lead.save(update_fields=['customer', 'converted_loan', 'status', 'updated_at'])
+
+        return Response(
+            LoanApplicationDetailSerializer(loan, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class SendStatusEmailView(views.APIView):
@@ -158,9 +292,9 @@ class SendStatusEmailView(views.APIView):
 class DashboardStatsView(views.APIView):
     def get(self, request):
         user = request.user
-        if user.role in ['admin', 'super_admin']:
+        if user.role in FULL_ACCESS_ROLES:
             loans = LoanApplication.objects.all()
-            total_users = CustomUser.objects.count()
+            total_users = CustomUser.objects.count() if user.role in ['admin', 'super_admin'] else None
         else:
             loans = LoanApplication.objects.filter(created_by=user)
             total_users = None
@@ -177,19 +311,51 @@ class DashboardStatsView(views.APIView):
         recent_loans = loans.order_by('-created_at')[:5]
         recent_data = LoanApplicationListSerializer(recent_loans, many=True).data
 
+        status_breakdown = {
+            row['status']: row['count']
+            for row in loans.values('status').annotate(count=Count('s_no'))
+        }
+
         monthly_stats = []
+        today = timezone.localdate().replace(day=1)
         for i in range(6):
-            month_start = timezone.now().replace(day=1) - timedelta(days=30 * i)
-            if i == 0:
-                month_end = timezone.now()
-            else:
-                month_end = month_start + timedelta(days=30)
-            month_loans = loans.filter(created_at__range=[month_start, month_end])
+            year = today.year
+            month = today.month - i
+            while month <= 0:
+                month += 12
+                year -= 1
+            month_start = date(year, month, 1)
             monthly_stats.append({
                 'month': month_start.strftime('%B %Y'),
-                'count': month_loans.count(),
-                'amount': float(month_loans.aggregate(Sum('loan_amount'))['loan_amount__sum'] or 0),
+                'count': 0,
+                'amount': 0.0,
             })
+
+        start_date = None
+        for i in range(6):
+            year = today.year
+            month = today.month - i
+            while month <= 0:
+                month += 12
+                year -= 1
+            if i == 5:
+                start_date = date(year, month, 1)
+        monthly_source = loans.annotate(
+            effective_date=Coalesce('login_date', 'created_at__date')
+        ).filter(effective_date__gte=start_date)
+        monthly_rows = (
+            monthly_source
+            .annotate(month=TruncMonth('effective_date'))
+            .values('month')
+            .annotate(count=Count('s_no'), amount=Sum('loan_amount'))
+            .order_by('month')
+        )
+        month_map = {item['month']: item for item in monthly_stats}
+        for row in monthly_rows:
+            key = row['month'].strftime('%B %Y')
+            if key in month_map:
+                month_map[key]['count'] = row['count']
+                month_map[key]['amount'] = float(row['amount'] or 0)
 
         data = {
             'total_loans': total_loans,
@@ -201,6 +367,7 @@ class DashboardStatsView(views.APIView):
             'total_amount': float(total_amount),
             'recent_loans': recent_data,
             'monthly_stats': monthly_stats,
+            'status_breakdown': status_breakdown,
         }
 
         if total_users is not None:

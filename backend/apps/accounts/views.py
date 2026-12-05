@@ -10,7 +10,7 @@ from .serializers import (
     LoginSerializer, ProfileSerializer, ChangePasswordSerializer,
     ResetPasswordSerializer,
 )
-from .permissions import IsAdmin, IsSuperAdmin, IsAdminOrReadOwn
+from .permissions import IsAdmin, IsSuperAdmin, IsAdminOrReadOwn, IsAdminOrUser
 
 User = get_user_model()
 
@@ -81,6 +81,7 @@ class ChangePasswordView(views.APIView):
 class UserListCreateView(generics.ListCreateAPIView):
     queryset = User.objects.all()
     filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['role', 'is_active']
     search_fields = ['name', 'email', 'phone', 'role']
     ordering_fields = ['name', 'email', 'role', 'created_at']
 
@@ -92,7 +93,7 @@ class UserListCreateView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == 'POST':
             return [IsAdmin()]
-        return [IsAdmin()]
+        return [IsAdminOrUser()]
 
 
 class UserDetailView(generics.RetrieveUpdateDestroyAPIView):

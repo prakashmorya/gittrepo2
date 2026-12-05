@@ -11,7 +11,7 @@ export default function LoanDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuthStore()
-  const backPath = user?.role === 'admin' || user?.role === 'super_admin' ? '/admin/loans' : '/user/loans'
+  const backPath = user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'user' ? '/admin/loans' : '/user/loans'
   const [loan, setLoan] = useState(null)
   const [loading, setLoading] = useState(true)
   const [note, setNote] = useState('')

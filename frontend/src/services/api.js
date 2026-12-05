@@ -89,10 +89,23 @@ export const documentAPI = {
   delete: (id) => api.delete(`/documents/${id}/`),
 }
 
+export const leadAPI = {
+  list: (params) => api.get('/loans/leads/', { params }),
+  create: (data) => api.post('/loans/leads/', data),
+  detail: (id) => api.get(`/loans/leads/${id}/`),
+  update: (id, data) => api.put(`/loans/leads/${id}/`, data),
+  assign: (id, data) => api.patch(`/loans/leads/${id}/`, data),
+  delete: (id) => api.delete(`/loans/leads/${id}/`),
+  convert: (id, data) => api.post(`/loans/leads/${id}/convert/`, data),
+}
+
 export const reportAPI = {
   activityLogs: (params) => api.get('/shared/activity-logs/', { params }),
-  exportExcel: (type) => api.get(`/shared/export/excel/?type=${type}`, { responseType: 'blob' }),
-  exportPDF: (type) => api.get(`/shared/export/pdf/?type=${type}`, { responseType: 'blob' }),
+  summary: (type, params = {}) => api.get('/shared/report-summary/', { params: { type, ...params } }),
+  exportExcel: (type, params = {}) =>
+    api.get('/shared/export/excel/', { params: { type, ...params }, responseType: 'blob' }),
+  exportPDF: (type, params = {}) =>
+    api.get('/shared/export/pdf/', { params: { type, ...params }, responseType: 'blob' }),
 }
 
 export default api

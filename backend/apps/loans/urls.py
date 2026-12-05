@@ -4,6 +4,9 @@ from . import views
 urlpatterns = [
     path('customers/', views.CustomerListCreateView.as_view(), name='customer-list'),
     path('customers/<int:pk>/', views.CustomerDetailView.as_view(), name='customer-detail'),
+    path('leads/', views.LeadListCreateView.as_view(), name='lead-list'),
+    path('leads/<int:pk>/', views.LeadDetailView.as_view(), name='lead-detail'),
+    path('leads/<int:pk>/convert/', views.LeadConvertView.as_view(), name='lead-convert'),
     path('', views.LoanApplicationListCreateView.as_view(), name='loan-list'),
     path('<int:pk>/', views.LoanApplicationDetailView.as_view(), name='loan-detail'),
     path('<int:pk>/status/', views.LoanStatusUpdateView.as_view(), name='loan-status-update'),

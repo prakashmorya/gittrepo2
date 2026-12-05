@@ -22,7 +22,7 @@ export default function LoginPage() {
     try {
       const user = await login(email, password)
       toast.success(`Welcome back, ${user.name}!`)
-      if (user.role === 'admin' || user.role === 'super_admin') {
+      if (user.role === 'admin' || user.role === 'super_admin' || user.role === 'user') {
         navigate('/admin')
       } else {
         navigate('/user')

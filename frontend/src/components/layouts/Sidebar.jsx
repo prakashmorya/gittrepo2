@@ -1,33 +1,50 @@
 import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, FileText, PlusCircle, Building2, Users,
-  BarChart3, Settings, LogOut, ChevronLeft, Menu, X,
-  FileSpreadsheet, Activity, UserCircle,
+  BarChart3, LogOut, ChevronLeft, Menu, X,
+  Activity, UserCircle, UserPlus, UserCheck, Sun, Moon, Monitor,
 } from 'lucide-react'
 import { useState } from 'react'
 import useAuthStore from '../../store/authStore'
+import { useThemeStore } from '../../store/themeStore'
 
 const adminLinks = [
   { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', exact: true },
   { to: '/admin/loans', icon: FileText, label: 'All Loans' },
+  { to: '/admin/leads', icon: UserPlus, label: 'Leads' },
+  { to: '/admin/employees', icon: UserCheck, label: 'Employees' },
   { to: '/admin/users', icon: Users, label: 'Users' },
   { to: '/admin/institutions', icon: Building2, label: 'Banks & NBFCs' },
   { to: '/admin/reports', icon: BarChart3, label: 'Reports' },
   { to: '/admin/activity', icon: Activity, label: 'Activity Logs' },
 ]
 
-const userLinks = [
-  { to: '/user', icon: LayoutDashboard, label: 'Dashboard', exact: true },
-  { to: '/user/loans', icon: FileText, label: 'My Loans' },
-  { to: '/user/loans/new', icon: PlusCircle, label: 'Add Loan' },
+const staffLinks = [
+  { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', exact: true },
+  { to: '/admin/loans', icon: FileText, label: 'All Loans' },
+  { to: '/user/loans', icon: PlusCircle, label: 'My Loans' },
+  { to: '/admin/leads', icon: UserPlus, label: 'Leads' },
+  { to: '/admin/reports', icon: BarChart3, label: 'Reports' },
+  { to: '/user/profile', icon: UserCircle, label: 'Profile' },
+]
+
+const employeeLinks = [
+  { to: '/user/leads', icon: UserPlus, label: 'Lead Management' },
   { to: '/user/profile', icon: UserCircle, label: 'Profile' },
 ]
 
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const { user, logout, isAdmin } = useAuthStore()
-  const links = isAdmin() ? adminLinks : userLinks
+  const { user, logout, isAdmin, isOperational } = useAuthStore()
+  const { theme, setTheme } = useThemeStore()
+  const links = isAdmin() ? adminLinks : isOperational() ? staffLinks : employeeLinks
+
+  const cycleTheme = () => {
+    const next = theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light'
+    setTheme(next)
+  }
+  const ThemeIcon = theme === 'dark' ? Moon : theme === 'system' ? Monitor : Sun
 
   const handleLogout = async () => {
     await logout()
@@ -95,6 +112,14 @@ export default function Sidebar() {
             </div>
           </div>
         )}
+        <button
+          onClick={cycleTheme}
+          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-700/30 transition-colors mb-1"
+          title={`Theme: ${theme}`}
+        >
+          <ThemeIcon className="h-5 w-5 flex-shrink-0" />
+          {!collapsed && <span className="capitalize">Theme: {theme}</span>}
+        </button>
         <button
           onClick={handleLogout}
           className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"

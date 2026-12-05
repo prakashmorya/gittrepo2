@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Customer, LoanApplication, LoanStatusHistory, LoanNote
+from .models import Customer, LoanApplication, LoanStatusHistory, LoanNote, Lead
 from apps.institutions.models import Institution
 
 
@@ -38,6 +38,7 @@ class LoanNoteSerializer(serializers.ModelSerializer):
 
 class LoanApplicationListSerializer(serializers.ModelSerializer):
     customer_name = serializers.CharField(source='customer.customer_name', read_only=True)
+    customer_mobile = serializers.CharField(source='customer.mobile', read_only=True)
     bank_name = serializers.CharField(source='bank_nbfc.institution_name', read_only=True)
     created_by_name = serializers.CharField(source='created_by.name', read_only=True)
     bank_type = serializers.CharField(source='bank_nbfc.type', read_only=True)
@@ -45,9 +46,9 @@ class LoanApplicationListSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanApplication
         fields = [
-            's_no', 'login_date', 'los_app_id', 'customer_name', 'bank_name', 'bank_type',
-            'loan_type', 'loan_amount', 'status', 'created_by_name', 'created_at',
-            'location', 'product', 'cibil',
+            's_no', 'login_date', 'los_app_id', 'customer_name', 'customer_mobile', 'contact_no',
+            'bank_name', 'bank_type', 'loan_type', 'loan_amount', 'status', 'sourcing',
+            'created_by_name', 'created_at', 'location', 'product', 'cibil',
         ]
 
 
@@ -137,3 +138,18 @@ class LoanNoteCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanNote
         fields = ['note']
+
+
+class LeadSerializer(serializers.ModelSerializer):
+    assigned_to_name = serializers.CharField(source='assigned_to.name', read_only=True)
+    created_by_name = serializers.CharField(source='created_by.name', read_only=True)
+    customer_name = serializers.CharField(source='customer.customer_name', read_only=True)
+    converted_loan_no = serializers.IntegerField(source='converted_loan.s_no', read_only=True)
+
+    class Meta:
+        model = Lead
+        fields = '__all__'
+        read_only_fields = [
+            'id', 'created_by', 'customer', 'converted_loan',
+            'created_at', 'updated_at',
+        ]

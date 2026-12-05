@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from apps.institutions.models import Institution
-from apps.loans.models import Customer, LoanApplication, LoanStatusHistory, LoanNote
+from apps.loans.models import Customer, LoanApplication, LoanStatusHistory, LoanNote, Lead
 from apps.shared.models import ActivityLog
 from datetime import date, timedelta
 import random
@@ -24,6 +24,7 @@ class Command(BaseCommand):
         self._create_institutions()
         self._create_customers()
         self._create_loans()
+        self._create_leads()
         self._create_activity_logs()
 
         self.stdout.write(self.style.SUCCESS('Seed data complete!'))
@@ -380,6 +381,49 @@ class Command(BaseCommand):
                 note=random.choice(templates),
                 created_by=random.choice([self.admin, loan.created_by]),
             )
+
+    def _create_leads(self):
+        lead_names = [
+            'Sanjay Kapoor', 'Ritu Malhotra', 'Farhan Khan', 'Ayesha Siddiqui',
+            'Prakash Rao', 'Nandini Menon', 'Harish Patel', 'Shreya Banerjee',
+            'Vikas Chauhan', 'Preeti Nair', 'Manoj Kulkarni', 'Tanvi Shah',
+            'Imran Sheikh', 'Komal Ahuja', 'Rohit Deshmukh', 'Snehal Patil',
+        ]
+        statuses = ['new', 'contacted', 'qualified', 'follow_up', 'converted', 'lost']
+        products = list(dict(LoanApplication.PRODUCT_CHOICES).keys())
+        sources = ['direct', 'dsa', 'reference', 'online', 'other']
+        priorities = ['low', 'medium', 'high']
+        cities = ['Bangalore', 'Mumbai', 'Delhi', 'Pune', 'Hyderabad', 'Chennai']
+        today = date.today()
+
+        created = 0
+        for i, name in enumerate(lead_names):
+            status = statuses[i % len(statuses)]
+            product = random.choice(products)
+            emp = random.choice(self.employees)
+            lead = Lead.objects.create(
+                lead_name=name,
+                mobile=f"98{random.randint(10000000, 99999999)}",
+                email=f"{name.lower().replace(' ', '.')}@email.com",
+                location=random.choice(cities),
+                loan_product=product,
+                loan_amount=random.randint(100000, 5000000),
+                source=random.choice(sources),
+                status=status,
+                priority=random.choice(priorities),
+                assigned_to=emp,
+                follow_up_date=today + timedelta(days=random.randint(1, 21)),
+                remarks='Sample lead generated for demo data',
+                created_by=emp,
+            )
+            if status == 'converted' and self.loans:
+                loan = random.choice(self.loans)
+                lead.customer = loan.customer
+                lead.converted_loan = loan
+                lead.save(update_fields=['customer', 'converted_loan'])
+            created += 1
+
+        self.stdout.write(self.style.SUCCESS(f'{created} leads created'))
 
     def _create_activity_logs(self):
         actions = ['create', 'update', 'status_change', 'login']

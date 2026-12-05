@@ -42,7 +42,7 @@ export default function UserDashboard() {
       accessor: 'status',
       render: (r) => <span className={getStatusBadgeClass(r.status)}>{getStatusLabel(r.status)}</span>,
     },
-    { header: 'Date', accessor: 'created_at', render: (r) => formatDate(r.created_at) },
+    { header: 'Login Date', accessor: 'login_date', render: (r) => formatDate(r.login_date || r.created_at) },
   ]
 
   return (

@@ -37,17 +37,20 @@ A full-stack professional loan department management web application built with 
 - Filter loans by user, bank/NBFC, status, date
 - Dashboard with KPIs and charts
 - Manage users, institutions, loan statuses
-- Export reports to Excel/PDF
+- Manage leads and assign them to employees
+- Export filtered reports to Excel/PDF
 - View activity logs
 
 **Employee**
-- Personal dashboard with loan statistics
-- CRUD own loan files only
-- Upload customer documents
-- Search/filter own loans
+- Login with the employee Login ID (email) and password created by an admin
+- Lead Management panel only
+- See only leads assigned to them by an admin
+- Update assigned leads, follow-ups and convert them to loan applications
+- Leads created by employees are submitted to the admin for assignment
 - Profile management
 
 ### Core Modules
+- Lead Management (follow-ups, assignment, conversion)
 - Loan Application Management
 - Customer Management
 - Bank/NBFC Management
@@ -55,7 +58,7 @@ A full-stack professional loan department management web application built with 
 - Status History Tracking
 - Notes/Comments on Loans
 - Activity Logs
-- Report Export (Excel/PDF)
+- Filtered Report Export (Excel/PDF)
 
 ## Installation
 
@@ -116,11 +119,20 @@ npm run dev
 
 ## Default Credentials (after seeding)
 
-| Role       | Email                | Password   |
-|------------|----------------------|------------|
-| Admin      | admin@loanmgmt.com   | Admin@123  |
-| Employee 1 | emp1@loanmgmt.com    | Emp@123    |
-| Employee 2 | emp2@loanmgmt.com    | Emp@123    |
+The `python manage.py seed_data` command creates the accounts below. Sign in at
+http://localhost:5173/login using the email as the **Login ID** and the password shown.
+
+| Role        | Name         | Login ID (Email)         | Password       |
+|-------------|--------------|--------------------------|----------------|
+| Super Admin | Super Admin  | superadmin@loanmgmt.com  | SuperAdmin@123 |
+| Admin       | Admin User   | admin@loanmgmt.com       | Admin@123      |
+| Employee 1  | Rahul Sharma | emp1@loanmgmt.com        | Emp@123        |
+| Employee 2  | Priya Patel  | emp2@loanmgmt.com        | Emp@123        |
+| Employee 3  | Amit Verma   | emp3@loanmgmt.com        | Emp@123        |
+
+> Employees created from **Admin → Employees** use the Login ID (email) and password set
+> when the admin creates them. The admin can reset an employee password from the same page.
+> Employees only see leads assigned to them.
 
 ## API Endpoints
 
@@ -158,6 +170,14 @@ npm run dev
 - `POST /api/loans/:id/notes/` - Add note
 - `GET /api/loans/dashboard/stats/` - Dashboard statistics
 
+### Leads
+- `GET /api/loans/leads/` - List leads (own or all for admin)
+- `POST /api/loans/leads/` - Create lead
+- `GET /api/loans/leads/:id/` - Lead detail
+- `PUT /api/loans/leads/:id/` - Update lead
+- `DELETE /api/loans/leads/:id/` - Delete lead
+- `POST /api/loans/leads/:id/convert/` - Convert lead into a loan application
+
 ### Documents
 - `GET /api/documents/` - List documents
 - `POST /api/documents/` - Upload document
@@ -165,8 +185,14 @@ npm run dev
 
 ### Reports (Admin)
 - `GET /api/shared/activity-logs/` - Activity logs
-- `GET /api/shared/export/excel/?type=loans` - Export Excel
-- `GET /api/shared/export/pdf/?type=loans` - Export PDF
+- `GET /api/shared/report-summary/?type=loans` - Filtered report totals
+- `GET /api/shared/export/excel/?type=loans` - Export filtered Excel
+- `GET /api/shared/export/pdf/?type=loans` - Export filtered PDF
+
+Report types: `loans`, `leads`, `users`, `institutions`. All export endpoints accept
+the same filter params as the report summary/list endpoints (for example
+`status`, `product`, `bank_nbfc`, `created_by`, `date_from`, `date_to`, `role`,
+`is_active`, `source`, `assigned_to`).
 
 ## Project Structure
 
@@ -209,11 +235,3 @@ frontend/
 
 - Dark Blue: `#0F172A` (bg-dark-900), `#1E293B` (bg-dark-800)
 - Orange: `#F97316` (orange-500), `#EA580C` (orange-600)
-```
-Login Credentials:
-  Super Admin: superadmin@loanmgmt.com / SuperAdmin@123
-  Admin:       admin@loanmgmt.com / Admin@123
-  Employee 1:  emp1@loanmgmt.com / Emp@123
-  Employee 2:  emp2@loanmgmt.com / Emp@123
-  Employee 3:  emp3@loanmgmt.com / Emp@123
-  ```
